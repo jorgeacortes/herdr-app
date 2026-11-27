@@ -65,6 +65,9 @@ export default class Pane extends View {
     const st = p.status;
     const pane = p.pane;
     const bottom = paneFrame(layout())?.header?.position === "bottom";
+    // Whether the view is scrolled up into history (null or 0 at the live screen). No count: mods
+    // are not refreshed on each scroll step, so a number would go stale.
+    const below = p.scroll?.from_bottom ?? 0;
     return h_flex()
       .id(`pane-head-${pane}`)
       .size_full()
@@ -81,6 +84,25 @@ export default class Pane extends View {
       .when(Boolean(pic), (el) => el.child(pic))
       .child(div().flex_none().truncate().max_w(260).font_medium().text_color(t.foreground).child(name))
       .child(div().flex_1().truncate().text_color(t.dim).child(folder(p.cwd)))
+      .when(below > 0 && p.terminal, el => el.child(div()
+        .id(`ph-bottom-${pane}`)
+        .flex_none()
+        .px(6)
+        .h(18)
+        .flex()
+        .items_center()
+        .rounded(5)
+        .bg(t.hover)
+        .text_size(10.5)
+        .text_color(t.dim)
+        .cursor_pointer()
+        .hover((s) => s.text_color(t.foreground))
+        .tooltip("Scrolled up: click to go back to the bottom")
+        .on_click((_e, cx) => {
+          cx.stop_propagation();
+          run("terminal.scroll", { to: "bottom", terminal: p.terminal });
+        })
+        .child("\u2193")))
       .when(st === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
       .when(st === "blocked", el => el.child(div().flex_none().px(6).h(18).flex().items_center().rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).child("Needs you")))
       .when(st === "done", el => el.child(div().size(7).flex_none().rounded(4).bg(t.done)))
